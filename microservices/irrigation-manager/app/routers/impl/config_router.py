@@ -21,9 +21,16 @@ class ConfigRouter(RouterWrapper):
         if user is None or "MODIFY_DEVICES" not in user.permissions:
             raise AuthorizationException("Insufficient permissions")
 
+    async def _require_login(self, request: Request):
+        token = request.headers.get("Authorization")
+        user = await self._auth_client.get_authenticated_user(token)
+        if user is None:
+            raise AuthorizationException("Not authenticated")
+
     def _define_routes(self):
         @self.router.get("/valve-server")
-        async def get_valve_server():
+        async def get_valve_server(request: Request):
+            await self._require_login(request)
             vs = await self._service.get_valve_server()
             if vs is None:
                 return {"configured": False}

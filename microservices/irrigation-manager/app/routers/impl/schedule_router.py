@@ -26,9 +26,16 @@ class ScheduleRouter(RouterWrapper):
         if user is None or "MODIFY_DEVICES" not in user.permissions:
             raise AuthorizationException("Insufficient permissions")
 
+    async def _require_login(self, request: Request):
+        token = request.headers.get("Authorization")
+        user = await self._auth_client.get_authenticated_user(token)
+        if user is None:
+            raise AuthorizationException("Not authenticated")
+
     def _define_routes(self):
         @self.router.get("/{setup_id}/schedules/")
-        async def get_schedules(setup_id: int):
+        async def get_schedules(setup_id: int, request: Request):
+            await self._require_login(request)
             schedules = await self._service.get_schedules_for_setup(setup_id=setup_id)
             return [s.model_dump() for s in schedules]
 

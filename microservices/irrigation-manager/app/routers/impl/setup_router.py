@@ -23,9 +23,16 @@ class SetupRouter(RouterWrapper):
         if user is None or "MODIFY_DEVICES" not in user.permissions:
             raise AuthorizationException("Insufficient permissions")
 
+    async def _require_login(self, request: Request):
+        token = request.headers.get("Authorization")
+        user = await self._auth_client.get_authenticated_user(token)
+        if user is None:
+            raise AuthorizationException("Not authenticated")
+
     def _define_routes(self):
         @self.router.get("/")
-        async def get_all_setups():
+        async def get_all_setups(request: Request):
+            await self._require_login(request)
             setups = await self._service.get_all_setups()
             return [s.model_dump() for s in setups]
 

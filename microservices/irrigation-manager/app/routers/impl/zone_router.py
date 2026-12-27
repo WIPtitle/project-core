@@ -26,9 +26,16 @@ class ZoneRouter(RouterWrapper):
         if user is None or "MODIFY_DEVICES" not in user.permissions:
             raise AuthorizationException("Insufficient permissions")
 
+    async def _require_login(self, request: Request):
+        token = request.headers.get("Authorization")
+        user = await self._auth_client.get_authenticated_user(token)
+        if user is None:
+            raise AuthorizationException("Not authenticated")
+
     def _define_routes(self):
         @self.router.get("/")
-        async def get_all_zones():
+        async def get_all_zones(request: Request):
+            await self._require_login(request)
             zones = await self._service.get_all_zones()
             return [z.model_dump() for z in zones]
 
@@ -48,7 +55,8 @@ class ZoneRouter(RouterWrapper):
             return zone.model_dump()
 
         @self.router.get("/mismatch")
-        async def get_mismatch():
+        async def get_mismatch(request: Request):
+            await self._require_login(request)
             db_zones = await self._service.get_all_zones()
             db_zone_numbers = {z.zone_number for z in db_zones}
             try:
@@ -68,7 +76,8 @@ class ZoneRouter(RouterWrapper):
             })
 
         @self.router.get("/status")
-        async def get_status():
+        async def get_status(request: Request):
+            await self._require_login(request)
             return await self._service.get_zone_status()
 
         @self.router.post("/close")
