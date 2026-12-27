@@ -1,5 +1,5 @@
 x-common-variables: &common-variables
-  environment:
+  environment: &common-env
     PG_CREDENTIALS_FILE: /shared/pg_credentials.json
     NTFY_CREDENTIALS_FILE: /shared/ntfy_credentials.json
     AUTH_SECRET_KEY_FILE: /var/lib/auth-data/data/private_key.json
@@ -46,6 +46,9 @@ services:
         condition: service_started
       notifications-manager:
         condition: service_started
+    environment:
+      <<: *common-env
+      LIVE_HUB_ENABLED: "1"
     expose:
       - "8000"
     extra_hosts:
